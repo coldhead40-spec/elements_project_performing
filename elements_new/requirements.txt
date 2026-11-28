@@ -1,6 +1,13 @@
-# Run this in its OWN virtual environment (not inside TouchDesigner's Python)
-mediapipe>=0.10.14
-opencv-python>=4.8
-numpy>=1.26
-scipy>=1.11        # Savitzky-Golay derivatives (required)
-pyeyesweb>=1.0     # API is being refactored upstream; see engine/smoothness.py
+# Elements x Laban - interactive painting (MediaPipe pose -> OSC -> TouchDesigner)
+# Install with:  pip install -r requirements.txt   (setup.bat / setup.sh do this for you inside a venv)
+# Python 3.10 - 3.12 recommended (the versions MediaPipe ships wheels for most reliably).
+
+mediapipe>=0.10.14          # pose landmarker (Tasks API)
+opencv-contrib-python       # cv2: camera capture + preview window (this is the OpenCV build MediaPipe itself uses)
+numpy
+scipy                       # Savitzky-Golay filtering in engine/features.py
+python-osc                  # OSC output to TouchDesigner
+
+# Optional: the pyEyesWeb library. Without it the engine silently uses its built-in numpy fallback
+# (the start-up line prints "pyeyesweb" or "numpy-fallback"). Its API is still changing, so it is not required.
+# pyeyesweb
