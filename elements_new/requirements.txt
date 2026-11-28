@@ -1,0 +1,6 @@
+# Run this in its OWN virtual environment (not inside TouchDesigner's Python)
+mediapipe>=0.10.14
+opencv-python>=4.8
+numpy>=1.26
+scipy>=1.11        # Savitzky-Golay derivatives (required)
+pyeyesweb>=1.0     # API is being refactored upstream; see engine/smoothness.py
