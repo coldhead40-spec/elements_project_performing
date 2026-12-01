@@ -43,52 +43,52 @@ LEAVE_AFTER   = 5.0    # s without a person in view -> back to the painting
 REARM_AFTER   = 2.0    # s the painting needs the space empty before a new run can start
 # ----------------------------------------
 
-S = {'state': None, 'prev': None, 't0': 0.0, 'seen': 0.0, 'absent': 0.0,
+S = {'state': None, 'prev': None, 't0': 0.0, 'seen': 0.0, 'absent': 0.0,   #script dictionary (memory)
      'step': 0, 'hold': 0.0, 'wait_leave': True,
-     'lvl': {e: 0.0 for e in ORDER}}
+     'lvl': {e: 0.0 for e in ORDER}}   
 
-def val(name):
+def val(name):                      #function that retrieves gesture correspondance values
     c = op('oscin1')[name]
     return float(c.eval()) if c is not None else 0.0
 
-def say(txt):
+def say(txt):      #function that updates the text displayed by the text1 TOP, only if  new text is different from current.
     t = op('text1')
     if t.par.text.eval() != txt:
         t.par.text = txt
 
-def restart(name):
+def restart(name):        #restarts a video from its configured cue point in a Movie File In TOP
     """Jump a Movie File In TOP back to its cue point so the clip starts from frame 0."""
     try:
         op(name).par.cuepulse.pulse()
     except Exception as err:
         debug('could not restart', name, err)
 
-def current():
+def current():           #returns the current element of the experience according to the current step.
     return ORDER[min(S['step'], len(ORDER) - 1)]
 
 def goto(state):
-    S['state'], S['t0'], S['hold'] = state, absTime.seconds, 0.0
-    if state == 'painting':
+    S['state'], S['t0'], S['hold'] = state, absTime.seconds, 0.0   #update state in dictionary
+    if state == 'painting':                    #first scene - painting
         S['step'], S['seen'], S['wait_leave'] = 0, 0.0, True
         say('')
-    elif state == 'intro':
+    elif state == 'intro':            #intro - show text
         say(INTRO_TEXT)
-    elif state == 'guide':
+    elif state == 'guide':            #show avatars
         say('')                                   # no text while the visitor follows the avatars
         e = current()
-        op(AVATAR_SWITCH).par.index = AVATAR_INDEX[e]
+        op(AVATAR_SWITCH).par.index = AVATAR_INDEX[e] #here it changes the AVATAR_SWITCH
         restart(AVATARS[e])
-    elif state == 'reward':
+    elif state == 'reward':        #play animation
         restart(MOVIES[current()])
-    me.store('step', S['step'])
+    me.store('step', S['step'])    #store values in local storage so they are accessible by other OPs
     me.store('progress', 0.0)
 
-def skip():
+def skip():  #used to skip gesture detection - Only for testing
     """Test without the camera: op('experience_logic').module.skip()  -> unlocks the current element."""
     if S['state'] == 'guide':
         goto('reward')
 
-def onFrameEnd(frame):
+def onFrameEnd(frame):   #MAIN EXPERIENCE LOGIC
     now = absTime.seconds
     if S['state'] is None:
         S['prev'] = now
@@ -97,12 +97,12 @@ def onFrameEnd(frame):
     dt = min(now - S['prev'], 0.2)
     S['prev'] = now
 
-    present = val('present') > 0.5
+    present = val('present') > 0.5          #checks for if user detected. present is a boolean variable
     S['absent'] = 0.0 if present else S['absent'] + dt
     state = S['state']
     elapsed = now - S['t0']
 
-    if state == 'painting':
+    if state == 'painting':   #painting displayed while waiting - manages the beginning of the sequence
         if S['wait_leave']:
             if S['absent'] >= REARM_AFTER:
                 S['wait_leave'] = False
@@ -111,7 +111,7 @@ def onFrameEnd(frame):
             if S['seen'] >= START_AFTER:
                 goto('intro')
 
-    elif state == 'intro':
+    elif state == 'intro':    #if user leaves it goes back to the previous state. Else it displays intro via 'goto' function
         if S['absent'] >= LEAVE_AFTER:
             goto('painting')
         elif elapsed >= INTRO_TIME:
@@ -141,10 +141,8 @@ def onFrameEnd(frame):
     # fade each element animation: only the unlocked one, and it fades out before the reward ends
     el = now - S['t0']
     for e in ORDER:
-        on = (S['state'] == 'reward' and e == current() and el < REWARD_TIME - FADE_OUT)
-        target = 1.0 if on else 0.0
-        step = dt / (FADE_IN if target > S['lvl'][e] else FADE_OUT)
-        S['lvl'][e] += max(-step, min(step, target - S['lvl'][e]))
+        on = (S['state'] == 'reward' and e == current()) #no fading
+        S['lvl'][e] = 1.0 if on else 0.0
         me.store('lvl_' + e, S['lvl'][e])
 
     # which input of experience_switch is visible
